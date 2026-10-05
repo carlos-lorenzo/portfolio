@@ -1,4 +1,5 @@
 import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons'
+import { faYoutube } from '@fortawesome/free-brands-svg-icons'
 
 import ProjectCard from './ProjectCard'
 import type { ExtraLink } from './ProjectCard'
@@ -21,7 +22,9 @@ const projects: {
         description: 'An open, 8-channel, 24-bit wearable EEG system built end-to-end across hardware, firmware, and software. Features a custom ADS1299 analog front-end achieving ~0.3 µV baseline noise, ESP32-S3 acquisition with Wi-Fi streaming, and a Python/PyQt host with live waveform and spectral visualization, 10-20 brain mapping, and electrode-impedance diagnostics. The complete system: including PCBs, firmware, host software, and wearable enclosure. Completely Open Source.',
         skills: ['PCB Design', 'Mixed Signal', 'Embedded Systems', 'Biomedical Signal Processing', 'EEG'],
         repo_link: 'https://github.com/carlos-lorenzo/neurodaq',
-        extraLinks: [],
+        extraLinks: [
+            { label: 'YouTube Demo', url: 'https://youtu.be/vKFUjyqtP54?si=NhQHR9_Zmvr3CbLO', icon: faYoutube },
+        ],
     },
     {
         title: 'ADS1299 ESP-IDF Driver',
@@ -64,7 +67,7 @@ const projects: {
         tone: 'var(--pink)',
         description: 'A full-stack ecosystem built to help STEM students master complex notation. I engineered the entire pipeline from LaTeX rendering to a containerized cloud deployment on GCP.',
         skills: ['Django', 'React', 'Docker', 'PostgreSQL'],
-        repo_link: 'https://github.com/carlos-lorenzo/formuflash',
+        repo_link: 'https://github.com/carlos-lorenzo/neoformuflash',
         extraLinks: [
             { label: 'Live Site', url: 'https://formuflash.com', icon: faArrowUpRightFromSquare },
         ],

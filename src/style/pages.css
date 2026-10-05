@@ -226,18 +226,37 @@
 @media (hover: none) { .copy-btn { opacity: 1; } }
 
 /* ── media ─ hairline, not a drop shadow ───────────────────────────────── */
+/* Mixed resolutions (4:3 photos, 16:9 stills, 3:1 log) share one column:
+   never overflow, keep aspect, lazy photos don't jump. */
 .blog-content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
   margin: var(--space-5) auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
-.blog-content figure { margin: var(--space-5) 0; }
+.blog-content figure { margin: var(--space-5) 0; max-width: 100%; }
 .blog-content figcaption {
   margin-top: var(--space-2);
   font-family: var(--font-mono);
   font-size: var(--t-small);
   color: var(--fg-dim);
   text-align: center;
+}
+/* Ultra-wide terminal logs stay legible: scroll instead of shrinking. */
+.blog-content .log-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-inset);
+}
+.blog-content .log-scroll img {
+  max-width: none;
+  width: 900px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
 }
 
 .blog-content hr {

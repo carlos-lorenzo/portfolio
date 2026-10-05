@@ -1,0 +1,128 @@
+---
+title: "NeuroDAQ: Building an 8-channel EEG from Scratch (<€300)"
+description: "How to measure tens of microvolts on a student budget: ADS1299 AFE, differential plus BIAS sensing, 4-layer mixed-signal layout, dry spring electrodes, and sub-microvolt validation."
+date: 2026-10-06
+tags: ["HARDWARE", "PCB", "DAQ", "EEG", "BCI", "NEUROTECH"]
+keywords: ["ADS1299", "EEG", "analog front-end", "BIAS drive", "lead-off detection", "ESP32-S3"]
+---
+
+import DifferentialDemo from '../../react/components/DifferentialDemo';
+
+![NeuroDAQ headset and electronics box](../../assets/blog/neurodaq_full.jpg)
+*The finished NeuroDAQ stack: dry-electrode headset frame plus the enclosed acquisition box. PCB, firmware and mechanics, all designed from scratch for under 300 euros.*
+
+## The bet: can I build an EEG instead of buying one?
+
+I wanted to know whether a proper EEG could be built, not bought. Not a dev kit wired from premade modules, but the whole thing: my own PCB, my own firmware, and signal processing with machine learning on top. All for less than 300 euros, while commercial research systems cost thousands.
+
+I started sketching schematics in my first year of biomedical engineering, learning datasheets, layout and firmware as I went. On paper the architecture looked almost too simple: stick some electrodes on the scalp, digitise with an ADC, crunch the numbers on a microcontroller. Then the physics showed up.
+
+Scalp EEG lives at tens of microvolts, tens of thousands of times smaller than the AA battery in your multimeter. Everything around you, the desk lamp, the laptop charger, the wiring in the walls, is louder than the brain. So the question stopped being "can I wire this up" and became "can I hear a whisper in a stadium, on a student budget".
+
+If you want the neuroscience primer first, read [Understanding EEG](/blog/how-eeg). This post is the hardware companion: what I built, why each choice exists, and the proof it works. The firmware deep-dive (custom ADS1299 ESP-IDF driver, SPI with DMA double buffering) ships in Episode 2.
+
+![System partitioning: MCU, ADC, electrodes](../../assets/blog/ESP_ADC_Electrodes.png)
+*System partition in one frame: ESP32-S3 MCU board, ADS1299 ADC board, dry electrode. (On-screen label in the source footage reads "Electordes", sic.)*
+
+## Problem 1: a whisper in a stadium
+
+Single neurons are invisible from the scalp. What reaches the electrodes is the summed field of millions of aligned pyramidal cells, smeared through brain, skull and scalp. By the time it arrives, you get tens of microvolts.
+
+**Problem:** the world is louder than the brain. Desk lamp, laptop charger, mains wiring, your own muscles. 24 bits on a datasheet does not mean 24 useful bits. What matters is the input-referred noise of the whole chain. If the system adds more noise than the brain produces, extra bits save nothing.
+
+| Signal | Typical amplitude |
+| --- | --- |
+| Wall outlet | ~230 V |
+| AA battery | 1.5 V |
+| Scalp EEG | 10 to 100 uV |
+| NeuroDAQ noise floor, shorted inputs | 0.5 to 0.8 uV rms |
+
+**The pattern for this whole post:** state the problem, apply one rejection mechanism, then prove it with a measurement. First mechanism: stop measuring absolute voltage.
+
+## Problem to solution: differential measurement plus BIAS drive
+
+A multimeter measures the difference between two points. EEG does the same, but pushed further:
+
+- **Differential:** instead of "voltage at this electrode", ask "difference between these two electrodes". Mains hum hits both roughly equally, so subtraction rejects it as common-mode.
+- **BIAS, or driven body:** if you already sense common-mode, why not actively cancel it, like noise-cancelling headphones? The ADS1299 drives the body back to kill common-mode at the source. Reference and BIAS go on earclips, which are electrically quiet relative to scalp.
+- **Safety by construction:** LiPo-powered headset (no mains path on the head) plus a galvanic USB isolator when tethered to a PC for debugging.
+
+Try it. Drag mismatch up and watch residual hum grow:
+
+<DifferentialDemo client:only="react" />
+
+The chip that makes this practical is the **ADS1299**: 8-channel, 24-bit, biopotential ADC with built-in PGA, lead-off detection and BIAS. It does not replace careful design. It moves complexity from discrete op-amps (compare my discrete [CUPPER DAQ](/blog/cupper-daq)) into firmware and layout.
+
+![ADS1299 under tweezers](../../assets/blog/ads_tweezers.png)
+*The ADS1299 at the centre of the board: 8 differential channels, PGA, BIAS and lead-off in one package. Everything around it is support circuitry to keep its noise floor intact.*
+
+## Problem to solution: Wi-Fi next to microvolts
+
+**Problem:** I put a Wi-Fi-capable ESP32-S3 on the same board that measures microvolts. A whisper of digital coupling into the analog front end exceeds the entire signal.
+
+**Solution:** treat layout as isolation:
+
+1. **Datasheets first.** ADS129x family selection, then pin by pin: supplies, decoupling, reference, clock, SPI.
+2. **Schematic** as contract between pins. Get the rails wrong here and the board is a paperweight.
+3. **Layout as puzzle with physics.** Analog and digital kept maximally apart with a hard split, one continuous ground plane on a 4-layer stack for low-impedance return currents and small loop areas.
+
+Then order, continuity-test, and power up. Battery first (plus/minus 2.5 V analog, 3.3 V digital, stable), USB second.
+
+> **Brief failure note:** on first USB connect the 3.3 V rail read about 4.55 V. I had fed the ESP devkit through its 5 V pin, creating a second power path when the PC was attached. Fix for bring-up: an inline USB power blocker that cuts VBUS but keeps D+ and D- for debugging. Board lived. Rev 2 routes power properly.
+
+![The 4.55V surprise](../../assets/blog/multimetre_455V.png)
+*Bring-up evidence: the "3.3 V" rail at 4.55 V with USB attached, a second power path through the ESP devkit 5 V pin. Battery-only was clean. The USB power blocker got the board alive.*
+
+## Problem to solution: heads are uncooperative
+
+Great electronics with bad contact still records garbage. Heads differ, hair gets between electrode and skin, and movement changes impedance mid-recording. Impedance that already sits in the hundreds of kilo-ohms for dry electrodes and acts as a divider against the amplifier input.
+
+**Options:** wet (gel, low impedance, messy hair), active (voltage follower on the electrode, sub-ohm output, planned for v2 plus shielded cables), or dry (simple now, gel-compatible fallback to around 10 kOhm). I chose **dry for v1** to minimise complexity.
+
+**Mechanics:** heavily inspired by the OpenBCI Mark IV, 10-20 placement, but each electrode is **spring-loaded** so contact is per site, not whole-frame pressure. Signal path, end to end:
+
+> scalp, spring electrode, snap lead, cable, touch-proof array, breakout (touch-proof to JST), main-board JST, ADS1299.
+
+Connectors matter: tiny JSTs are fine inside the box, but fingers want medical **touch-proof snaps** outside. So a small breakout translates between them.
+
+![Spring-loaded dry electrode](../../assets/blog/spring_loaded.png)
+*Problem: hair plus movement means unstable impedance. Solution: independent spring travel per electrode instead of frame pressure.*
+
+![Side stack: breakout, ESP, main board, battery](../../assets/blog/side_view.png)
+*Inside the enclosure: breakout (left, vertical), ESP32-S3, main ADS1299 board, LiPo underneath. Slot access for switch, charge and USB.*
+
+**How do I know contact is good?** Two helpers:
+
+- **Lead-off detection** (ADS1299): injects a tiny current, flags poor-contact channels instead of recording blindly into 8 channels of hope.
+- **6-axis IMU:** the headset knows when it moves. Its on-chip decision tree flags motion signatures and raises a hardware interrupt so the ML pipeline can quarantine contaminated buffers instead of training on rub-and-shift artefacts. Cables also pick up charge when flexed, hence short, strain-relieved runs and no generic Dupont hanging off the side.
+
+## Proof: short the inputs, then show biology
+
+**Problem:** "does it work?" cannot be answered with a brain first. Brains are noisy. Answer the electronics first.
+
+**Method:** configure the ADS1299 for shorted inputs (differential close to 0) and measure the AC noise floor. Expectation from the datasheet SNR table at gain 24: sub-microvolt.
+
+<div class="log-scroll">
+![Shorted-inputs benchmark log](../../assets/blog/baseline_noise.png)
+</div>
+
+*Shorted-inputs benchmark (idf.py monitor): per-channel DC offset plus AC noise RMS. Transcribed below because the screenshot is ultra-wide.*
+
+| CH | DC offset, uV | AC noise, uV rms |
+| --- | --- | --- |
+| 1 | -22.69 | 0.520 |
+| 2 | -25.85 | 0.765 |
+| 3 | -22.94 | 0.620 |
+| 4 | -29.46 | 0.853 |
+| 5 | -24.68 | 0.750 |
+| 6 | -24.65 | 0.642 |
+| 7 | -27.94 | 0.729 |
+| 8 | -26.71 | 0.828 |
+
+All eight channels sit comfortably sub-microvolt, right in the datasheet neighbourhood, and exactly what the layout effort was for. With real biology the same front end then shows clean ECG, EMG, and EEG, including the classic eyes-closed **occipital alpha (8 to 12 Hz) bump** in spectral power. That single spectral signature is worth more than a dozen time-domain screenshots: it means electrodes, reference, BIAS, gain and sampling are all right at the same time.
+
+## What is next
+
+Hardware verified, under 300 euros, open source. The remaining stack, custom ads1299.c register map, SPI with DMA double buffering so the CPU is not babysitting samples, real-time DSP and on-device ML gating by the IMU interrupt, is Episode 2.
+
+If you are choosing between discrete and integrated AFEs, compare this post with [The CUPPER DAQ](/blog/cupper-daq) (discrete, hardware RMS, competition reliability) and the theory in [Understanding EEG](/blog/how-eeg). Then come back for the driver deep-dive. That is where this noise floor turns into classified brain states.

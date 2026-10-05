@@ -1,5 +1,5 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faLinkedin, faGithub } from '@fortawesome/free-brands-svg-icons'
+import { faLinkedin, faGithub, faYoutube } from '@fortawesome/free-brands-svg-icons'
 import { faFile } from '@fortawesome/free-solid-svg-icons'
 import styles from './Social.module.css'
 
@@ -21,11 +21,18 @@ const LINKS = [
         platform: 'GitHub',
     },
     {
+        href: 'https://www.youtube.com/channel/UCpaO3gM3Ey2WcwXca17Kc_w',
+        label: 'YouTube',
+        tip: 'YouTube',
+        icon: faYoutube,
+        platform: 'YouTube',
+    },
+    {
         // A bare document glyph reads as nothing in particular, so this one
         // carries an explicit label on hover and on keyboard focus.
-        href: '/CV_CarlosLorenzoZunigaMari.pdf',
-        label: 'CV / résumé (PDF)',
-        tip: 'CV / résumé',
+        href: '/cv_carloslorenzozunigamari.pdf',
+        label: 'CV',
+        tip: 'CV',
         icon: faFile,
         platform: 'Portfolio',
     },
