@@ -3,8 +3,17 @@ import styles from './Experience.module.css'
 const experiences = [
     {
         company: 'DAIDALONIC',
+        role: 'Project Lead',
+        date: 'Sept 2026 — Present',
+        achievements: [
+            'Leading a multidisciplinary team in the development of an 8-channel EMG wearable system for real-time prosthetic control. ',
+            'Overseeing technical direction, system architecture, development, integration, and project execution.',
+        ],
+    },
+    {
+        company: 'DAIDALONIC',
         role: 'Hardware & Embedded Engineer',
-        date: '2025 — Present',
+        date: 'Oct 2025 — Aug 2026',
         achievements: [
             'Engineered 2 multi-layer sEMG data acquisition PCBs incorporating galvanic isolation and ESD protection, enabling +99% muscle contraction detection accuracy in downstream edge ML models (Random Forest/CNNs).',
             'Designed 2-stage active analog front-ends featuring 30-300Hz bandpass filtering and DRL bias, achieving up to 1100V/V amplification and robust RMS/offset signal conditioning',

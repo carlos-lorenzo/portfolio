@@ -8,7 +8,7 @@
 
 .grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
     align-items: center;
     gap: var(--space-7);
     width: 100%;
@@ -88,6 +88,7 @@
 .btnPrimary span { color: var(--pink); }
 
 .vis { min-width: 0; }
+.portraitWin { padding: var(--space-3); }
 .visMeta {
     margin: var(--space-3) 0 0;
     font-family: var(--font-mono);
@@ -112,7 +113,10 @@
         gap: var(--space-5);
     }
     /* The visual follows the text on small screens rather than crowding it. */
-    .vis { order: 2; }
+    .vis {
+        order: 2;
+        max-width: 280px;
+    }
     .left { order: 1; }
 }
 
