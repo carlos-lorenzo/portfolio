@@ -115,7 +115,9 @@
     /* The visual follows the text on small screens rather than crowding it. */
     .vis {
         order: 2;
+        width: 100%;
         max-width: 280px;
+        margin-inline: auto;
     }
     .left { order: 1; }
 }

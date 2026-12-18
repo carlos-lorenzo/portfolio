@@ -5,8 +5,8 @@ import { getCollection } from 'astro:content';
 export async function GET(context) {
   const blog = await getCollection('blog');
   return rss({
-    title: 'Carlos Lorenzo | Neural & Software Engineering',
-    description: 'Documenting the vertical stack from biophysics to neural decoding algorithms.',
+    title: 'Carlos Lorenzo | Biomedical Engineer',
+    description: 'Building things where healthcare meets physics, hardware and software. From signal to decision.',
     site: context.site || 'https://carloslorenzo.dev/',
     items: blog.map((post) => ({
       title: post.data.title,

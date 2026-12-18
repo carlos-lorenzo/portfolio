@@ -6,12 +6,21 @@
 
 .entry { min-width: 0; }
 
-.head {
+.head,
+.roleHead {
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-3);
     margin-bottom: var(--space-1);
+}
+
+.companyHead {
+    margin-bottom: var(--space-4);
+}
+
+.roleHead {
+    margin-bottom: var(--space-3);
 }
 
 .ref {
@@ -46,6 +55,55 @@
     font-size: var(--t-small);
     font-style: italic;
     color: var(--fg-faint);
+}
+
+/* ── Grouped company progression timeline (LinkedIn-style) ──────────────── */
+.roles {
+    --dot: 9px;
+    --dot-top: 6px;
+    --dot-gap: 5px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.roleItem {
+    position: relative;
+    padding-left: 1.5rem;
+    padding-bottom: var(--space-5);
+}
+
+.roleItem:last-child {
+    padding-bottom: 0;
+}
+
+/* Role milestone dot aligned to the first line of the role title */
+.roleItem::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: var(--dot-top);
+    width: var(--dot);
+    height: var(--dot);
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1.5px solid var(--fg-faint);
+}
+
+.roleItem[data-current="true"]::before {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+/* Vertical progression connector running between role dots */
+.roleItem:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: calc((var(--dot) - 1px) / 2);
+    top: calc(var(--dot-top) + var(--dot) + var(--dot-gap));
+    bottom: calc(var(--dot-gap) - var(--dot-top));
+    width: 1px;
+    background: var(--border-hi);
 }
 
 .entry ul {
